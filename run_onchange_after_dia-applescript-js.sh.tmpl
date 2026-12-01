@@ -1,0 +1,28 @@
+#!/bin/sh
+# ABOUTME: Starts Dia with --enable-applescript-javascript, so agents can run JavaScript in its tabs via AppleScript.
+# ABOUTME: Loads the login LaunchAgent and builds ~/Applications/Dia JS.app, the Dock launcher with the same flag.
+# plist sha256: {{ include "private_Library/LaunchAgents/com.ilmeskio.dia-applescript-js.plist" | sha256sum }}
+# launcher version: 2
+
+set -e
+
+# Login: the LaunchAgent opens Dia with the flag. Loading it runs it once:
+# if Dia is already open, open -a only brings it to the front.
+PLIST="$HOME/Library/LaunchAgents/com.ilmeskio.dia-applescript-js.plist"
+launchctl bootout "gui/$(id -u)" "$PLIST" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null || launchctl load "$PLIST"
+
+# Dock: an applet that opens Dia with the flag, with Dia's icon.
+APP="$HOME/Applications/Dia JS.app"
+rm -rf "$APP"
+mkdir -p "$HOME/Applications"
+osacompile -o "$APP" -e 'do shell script "open -a Dia --args --enable-applescript-javascript"'
+if [ -f /Applications/Dia.app/Contents/Resources/AppIcon.icns ]; then
+  cp /Applications/Dia.app/Contents/Resources/AppIcon.icns "$APP/Contents/Resources/applet.icns"
+  # Assets.car holds the script icon and wins over applet.icns.
+  rm -f "$APP/Contents/Resources/Assets.car"
+  plutil -remove CFBundleIconName "$APP/Contents/Info.plist" 2>/dev/null || true
+fi
+# Changing the bundle breaks osacompile's ad-hoc signature: sign it again.
+codesign --force --sign - "$APP"
+touch "$APP"

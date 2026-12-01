@@ -15,9 +15,3 @@ command = "~/.local/bin/google-workspace-mcp"
 
 [mcp.fastmail]
 url = "https://api.fastmail.com/mcp"
-
-# OpenDia: browser control through an unpacked extension loaded in Dia,
-# from ~/.local/share/opendia/extension-<version>. Version pinned on purpose.
-[mcp.opendia]
-command = "npx"
-args = ["-y", "opendia@1.1.4"]
